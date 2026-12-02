@@ -14,12 +14,14 @@ const COLOR_ESTADO = {
 };
 
 /** Barra de filtros: lo que se elige aquí o con un clic en una gráfica filtra todo el panel. */
-export function FiltrosAdmin({ registros, filtros, texto, alCambiar, alBuscar }: {
+export function FiltrosAdmin({ registros, filtros, texto, alCambiar, alBuscar, desplegables = DESPLEGABLES, conEstado = true }: {
   registros: RegistroAdmin[];
   filtros: Filtros;
   texto: string;
   alCambiar: (filtros: Filtros) => void;
   alBuscar: (texto: string) => void;
+  desplegables?: Dimension[];
+  conEstado?: boolean;
 }) {
   const activos = (Object.entries(filtros) as [Dimension, string[]][])
     .flatMap(([dimension, valores]) => valores.map((valor) => ({ dimension, valor })));
@@ -33,13 +35,13 @@ export function FiltrosAdmin({ registros, filtros, texto, alCambiar, alBuscar }:
           <input type="search" value={texto} onChange={(e) => alBuscar(e.target.value)}
             placeholder="Código, cédula, nombre, cargo, justificación o motivo" className={claseEntrada} />
         </label>
-        {DESPLEGABLES.map((dimension) => (
+        {desplegables.map((dimension) => (
           <Desplegable key={dimension} dimension={dimension} registros={registros} filtros={filtros} texto={texto}
             alElegir={(valor) => alCambiar({ ...filtros, [dimension]: valor ? [valor] : [] })} />
         ))}
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
+      {conEstado && <div className="flex flex-wrap items-center gap-2">
         <span className="mr-1 text-xs font-medium uppercase tracking-wide text-texto-suave">Estado</span>
         {ESTADOS.map(({ valor, nombre }) => {
           const elegido = filtros.estado?.includes(valor) ?? false;
@@ -54,7 +56,7 @@ export function FiltrosAdmin({ registros, filtros, texto, alCambiar, alBuscar }:
             </button>
           );
         })}
-      </div>
+      </div>}
 
       {(activos.length > 0 || texto) && (
         <div className="flex flex-wrap items-center gap-2 border-t border-borde pt-4">

@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import { useCallback, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import type { Aprobacion, Estado } from '../lib/tipos';
 
 const VARIANTES = {
@@ -44,6 +44,29 @@ export const claseEntrada = `w-full rounded-md border border-borde bg-superficie
   transition-colors hover:border-texto-suave focus:border-primario focus:outline-none
   focus:ring-3 focus:ring-primario/15 disabled:bg-fondo disabled:text-texto-suave
   disabled:hover:border-borde aria-invalid:border-error`;
+
+/** Texto que puede ser largo (justificación, motivo): muestra pocas líneas y se despliega al pedirlo. */
+export function TextoRecortado({ texto, lineas = 2, className = '' }: { texto: string; lineas?: 2 | 3; className?: string }) {
+  const [abierto, setAbierto] = useState(false);
+  const [recortado, setRecortado] = useState(false);
+  const medir = useCallback((nodo: HTMLParagraphElement | null) => {
+    if (nodo) setRecortado(nodo.scrollHeight > nodo.clientHeight + 1);
+  }, []);
+  return (
+    <div className={className}>
+      <p ref={abierto ? undefined : medir} title={abierto ? undefined : texto}
+        className={`whitespace-pre-line break-words ${abierto ? '' : lineas === 2 ? 'line-clamp-2' : 'line-clamp-3'}`}>
+        {texto}
+      </p>
+      {(recortado || abierto) && (
+        <button type="button" onClick={() => setAbierto(!abierto)}
+          className="mt-0.5 text-xs font-semibold text-primario hover:underline">
+          {abierto ? 'Ver menos' : 'Ver más'}
+        </button>
+      )}
+    </div>
+  );
+}
 
 export function Tarjeta({ titulo, descripcion, children, acciones, guia }: {
   titulo?: string;

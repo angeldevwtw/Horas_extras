@@ -28,10 +28,18 @@ create function prueba.con_jefe(
     p_coordinador, p_director)
   returning id
 $$;
+create function prueba.con_jefe_en(p_identificacion text, p_filial text, p_coordinador uuid)
+returns bigint language sql as $$
+  insert into prueba.claves (id, clave)
+  select id, clave_anulacion from public.registrar_horas(p_identificacion,
+    'Colega ' || p_identificacion, 'Cargo', 68, p_filial, '2026-11-03', '17:00', '18:00', 'Motivo', null,
+    p_coordinador, null)
+  returning id
+$$;
 select prueba.anonimo();
 
 select prueba.ok('El formulario lista los jefes activos sin sus correos',
-  (select count(*) = 6 and bool_and(to_jsonb(j) - array['id', 'nombre', 'rol', 'director', 'filial'] = '{}')
+  (select count(*) = 6 and bool_and(to_jsonb(j) - array['id', 'nombre', 'rol', 'director', 'filiales'] = '{}')
    from public.jefes_formulario() j));
 select prueba.ok('El coordinador sale con su director',
   (select director = 'Ana Directora' from public.jefes_formulario() where nombre = 'Caro Coordinadora'));
@@ -221,27 +229,27 @@ select prueba.debe_fallar('Un coordinador no ve la lista de coordinadores',
 select prueba.debe_fallar('Ni agrega coordinadores',
   $$select public.guardar_coordinador(null, 'Hugo', 'hugo@prueba.co')$$, 'HE_SIN_PERMISO');
 select prueba.debe_fallar('Ni cambia la filial de un director',
-  $$select public.guardar_mi_filial('Sufi')$$, 'HE_SIN_PERMISO');
+  $$select public.guardar_mis_filiales(array['Sufi'])$$, 'HE_SIN_PERMISO');
 
 -- Filial de cada jefe: el formulario filtra y la base no deja elegir a uno de otra filial.
 select prueba.como_cuenta('10000000-0000-0000-0000-000000000001');
 select prueba.ok('El director agrega un coordinador con su filial',
-  (select public.guardar_coordinador(null, 'Iván Sufi', 'ivan@prueba.co', true, 'Sufi') ->> 'ok' = 'true'));
+  (select public.guardar_coordinador(null, 'Iván Sufi', 'ivan@prueba.co', true, array['Sufi']) ->> 'ok' = 'true'));
 select prueba.ok('El director marca su propia filial',
-  (select public.guardar_mi_filial('Banco') ->> 'ok' = 'true'));
-select prueba.ok('Y su perfil la muestra', (select public.mi_perfil() ->> 'filial' = 'Banco'));
+  (select public.guardar_mis_filiales(array['Banco']) ->> 'ok' = 'true'));
+select prueba.ok('Y su perfil la muestra', (select public.mi_perfil() -> 'filiales' = '["Banco"]'));
 select prueba.ok('No acepta una filial que no existe',
-  (select public.guardar_mi_filial('Otra') ->> 'mensaje' like 'Elija una filial%'));
+  (select public.guardar_mis_filiales(array['Banco', 'Otra']) ->> 'mensaje' like 'Elija una filial%'));
 select prueba.ok('Sigue activo y con su filial tras el intento',
-  (select public.mi_perfil() ->> 'filial' = 'Banco'));
+  (select public.mi_perfil() -> 'filiales' = '["Banco"]'));
 
 select prueba.como_cuenta('10000000-0000-0000-0000-000000000002');
 select prueba.ok('Otro director marca otra filial',
-  (select public.guardar_mi_filial('Sufi') ->> 'ok' = 'true'));
+  (select public.guardar_mis_filiales(array['Sufi']) ->> 'ok' = 'true'));
 
 select prueba.anonimo();
 select prueba.ok('El formulario trae la filial de cada jefe',
-  (select filial = 'Sufi' from public.jefes_formulario() where nombre = 'Iván Sufi'));
+  (select filiales = array['Sufi'] from public.jefes_formulario() where nombre = 'Iván Sufi'));
 select prueba.debe_fallar('No se elige a un coordinador de otra filial',
   $$select prueba.con_jefe('1906', '2026-11-03', (select id from public.jefes_formulario() where nombre = 'Iván Sufi'))$$,
   'HE_JEFE');
@@ -253,9 +261,19 @@ select prueba.ok('Y a un coordinador sin filial, que sirve para todas',
   (select prueba.con_jefe('1907', '2026-11-03', '20000000-0000-0000-0000-000000000003') is not null));
 select prueba.ok('El super admin asigna la filial',
   (select public.guardar_jefe_admin('clave-de-prueba-admin', '20000000-0000-0000-0000-000000000003',
-     'Caro Coordinadora', 'caro@prueba.co', 'coordinador', '20000000-0000-0000-0000-000000000001', true, 'Leasing') ->> 'ok' = 'true'));
-select prueba.ok('Y el formulario la refleja',
-  (select filial = 'Leasing' from public.jefes_formulario() where nombre = 'Caro Coordinadora'));
+     'Caro Coordinadora', 'caro@prueba.co', 'coordinador', '20000000-0000-0000-0000-000000000001', true, array['Sufi', 'Leasing', 'Sufi']) ->> 'ok' = 'true'));
+select prueba.ok('Y el formulario la refleja ordenada y sin repetidas',
+  (select filiales = array['Sufi', 'Leasing'] from public.jefes_formulario() where nombre = 'Caro Coordinadora'));
+select prueba.ok('Con varias filiales se elige en cualquiera de ellas',
+  (select prueba.con_jefe_en('1908', 'Leasing', '20000000-0000-0000-0000-000000000003') is not null));
+select prueba.debe_fallar('Pero no en una que no tiene',
+  $$select prueba.con_jefe('1909', '2026-11-03', '20000000-0000-0000-0000-000000000003')$$, 'HE_JEFE');
+select prueba.ok('Marcar todas equivale a ninguna: sirve para todas',
+  (select public.guardar_jefe_admin('clave-de-prueba-admin', '20000000-0000-0000-0000-000000000003',
+     'Caro Coordinadora', 'caro@prueba.co', 'coordinador', '20000000-0000-0000-0000-000000000001', true,
+     array['Banco', 'Sufi', 'Leasing', 'Empleados']) ->> 'ok' = 'true'));
+select prueba.ok('Y queda sin lista',
+  (select filiales is null from public.jefes_formulario() where nombre = 'Caro Coordinadora'));
 
 select prueba.anonimo();
 select prueba.debe_fallar('Sin cuenta no se agregan coordinadores',

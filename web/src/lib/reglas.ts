@@ -22,9 +22,9 @@ export const CARGOS = [
 
 export const FILIALES = ['Banco', 'Sufi', 'Leasing', 'Empleados'] as const;
 
-/** Un jefe sin filial sirve para todas. */
-export const jefesDeLaFilial = <T extends { filial: string | null }>(jefes: T[], filial: string) =>
-  jefes.filter((j) => j.filial === null || j.filial === filial);
+/** Un jefe sin filiales sirve para todas. */
+export const jefesDeLaFilial = <T extends { filiales: string[] | null }>(jefes: T[], filial: string) =>
+  jefes.filter((j) => j.filiales === null || j.filiales.includes(filial));
 
 /** "angel francisco ramos CASTILLO" -> "Angel Francisco Ramos Castillo". */
 export function nombrePropio(texto: string): string {

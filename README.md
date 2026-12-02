@@ -10,10 +10,12 @@ Los empleados no tienen login: quien abre la página llena el formulario, elige 
 | Rol | Entra con | Ve | Puede |
 |---|---|---|---|
 | Coordinador | Su cuenta, en "Mi equipo" (`#equipo`) | Lo de su equipo | Aprobar, negar y bajar el Excel de lo aprobado |
-| Director | Su cuenta, en "Mi equipo" (`#equipo`) | Lo de sus coordinadores y de quienes lo eligieron directamente | Lo mismo que el coordinador, agregar o desactivar sus coordinadores, asignarles la contraseña y asignar su filial y la de ellos |
+| Director | Su cuenta, en "Mi equipo" (`#equipo`) | Lo de sus coordinadores y de quienes lo eligieron directamente | Lo mismo que el coordinador, agregar o desactivar sus coordinadores, asignarles la contraseña y asignar sus filiales y las de ellos |
 | Super admin | Clave, en "Administración" (`#admin`) | Todo, de todas las filiales | Anular, bajar el Excel de lo aprobado y mantener la lista de jefes; no aprueba |
 
-Vale la primera decisión. Un registro pendiente cuenta para los topes; uno negado libera sus horas.
+En "Mi equipo", los pendientes se buscan por texto y se filtran por colega, coordinador, filial y
+tipo de día; "Aprobar" en bloque aprueba solo los que se ven. Vale la primera decisión. Un
+registro pendiente cuenta para los topes; uno negado libera sus horas.
 El Excel solo lleva lo aprobado. Las firmas de VP y RRHH se siguen haciendo por fuera, en el ticket;
 el Excel lleva al pie la política y las líneas de firma. Lo registrado antes de esta aprobación
 quedó aprobado y sin jefe, así que solo lo ve el super admin.
@@ -39,7 +41,7 @@ quedó aprobado y sin jefe, así que solo lo ve el super admin.
 | Sin horarios cruzados el mismo día | `HE_SOLAPAMIENTO` |
 | Horas en punto o y media (sin 15 ni 45 minutos) | restricción `registros_media_hora` |
 | Justificación obligatoria | `HE_JUSTIFICACION` |
-| Coordinador activo o, con "Ninguno", director activo, de la filial del registro (o sin filial) | `HE_JEFE` |
+| Coordinador activo o, con "Ninguno", director activo, de una de las filiales del jefe (o sin filiales: todas) | `HE_JEFE` |
 | Decidir solo lo de su línea y solo si sigue pendiente | `HE_SIN_PERMISO`, `HE_YA_DECIDIDO` |
 | Filial: Banco, Sufi, Leasing o Empleados | `HE_FILIAL` |
 
@@ -145,8 +147,9 @@ local, usar `npx vercel dev` con `SUPABASE_SERVICE_ROLE_KEY` en `web/.env.local`
    **desactivar "Allow new users to sign up"**. Nadie crea su propia cuenta. Es necesario: si
    cualquiera pudiera crear una cuenta autoconfirmada con el correo de un jefe, entraría con su rol.
 2. En "Administración" → "Directores y coordinadores": agregar los directores. Los coordinadores
-   los agrega ahí el administrador o cada director en "Mi equipo", solo para su propia línea. Con
-   filial, el jefe sale en el formulario solo para esa; con "Todas las filiales", para todas.
+   los agrega ahí el administrador o cada director en "Mi equipo", solo para su propia línea. Cada
+   jefe puede tener una o varias filiales (por ejemplo, Leasing y Sufi) y sale en el formulario solo
+   para esas; con "Todas", para todas.
    Mientras no haya jefes activos, nadie puede registrar horas.
 3. **Directores**: solo el super admin crea su cuenta, en Authentication → Users → Add user, con el
    mismo correo, una contraseña y "Auto Confirm User". Su contraseña se cambia ahí.

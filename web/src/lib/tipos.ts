@@ -30,7 +30,7 @@ export interface JefeOpcion {
   nombre: string;
   rol: RolJefe;
   director: string | null;
-  filial: string | null;
+  filiales: string[] | null;
 }
 
 /** Fila de la lista de jefes en la administración. */
@@ -40,7 +40,7 @@ export interface JefeAdmin {
   correo: string;
   rol: RolJefe;
   director_id: string | null;
-  filial: string | null;
+  filiales: string[] | null;
   activo: boolean;
   tiene_cuenta: boolean;
 }

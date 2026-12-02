@@ -29,13 +29,19 @@ const errores = (cambios: Partial<DatosRegistro>) => erroresLocales({ ...valido,
 
 describe('jefesDeLaFilial', () => {
   const jefes = [
-    { id: 'sufi', filial: 'Sufi' },
-    { id: 'banco', filial: 'Banco' },
-    { id: 'todas', filial: null },
+    { id: 'sufi', filiales: ['Sufi'] },
+    { id: 'banco', filiales: ['Banco'] },
+    { id: 'leasing-sufi', filiales: ['Sufi', 'Leasing'] },
+    { id: 'todas', filiales: null },
   ];
 
   it('deja a los de esa filial y a los que sirven para todas', () => {
-    expect(jefesDeLaFilial(jefes, 'Sufi').map((j) => j.id)).toEqual(['sufi', 'todas']);
+    expect(jefesDeLaFilial(jefes, 'Sufi').map((j) => j.id)).toEqual(['sufi', 'leasing-sufi', 'todas']);
+  });
+
+  it('un jefe con varias filiales sale en cada una de ellas y solo en ellas', () => {
+    expect(jefesDeLaFilial(jefes, 'Leasing').map((j) => j.id)).toEqual(['leasing-sufi', 'todas']);
+    expect(jefesDeLaFilial(jefes, 'Banco').map((j) => j.id)).toEqual(['banco', 'todas']);
   });
 });
 

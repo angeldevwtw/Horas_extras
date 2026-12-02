@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { mensajeDeError, supabase } from '../lib/supabase';
 import type { JefeAdmin, RolJefe } from '../lib/tipos';
-import { SelectFilial } from './SelectFilial';
+import { SelectorFiliales } from './SelectorFiliales';
 import { Aviso, Boton, Campo, claseEntrada, Tarjeta } from './ui';
 
-const VACIO = { nombre: '', correo: '', rol: 'coordinador' as RolJefe, director: '', filial: null as string | null };
+const VACIO = { nombre: '', correo: '', rol: 'coordinador' as RolJefe, director: '', filiales: null as string[] | null };
 
 /** Lista de directores y coordinadores del super admin. Las cuentas se crean en Supabase. */
 export function GestionJefes({ clave }: { clave: string }) {
@@ -21,11 +21,11 @@ export function GestionJefes({ clave }: { clave: string }) {
 
   useEffect(() => { void cargar(); }, [cargar]);
 
-  async function guardar(id: string | null, nombre: string, correo: string, rol: RolJefe, director: string | null, activo: boolean, filial: string | null) {
+  async function guardar(id: string | null, nombre: string, correo: string, rol: RolJefe, director: string | null, activo: boolean, filiales: string[] | null) {
     setTrabajando(true);
     const { data, error } = await supabase.rpc('guardar_jefe_admin', {
       p_clave: clave, p_id: id, p_nombre: nombre, p_correo: correo, p_rol: rol,
-      p_director: director, p_activo: activo, p_filial: filial,
+      p_director: director, p_activo: activo, p_filiales: filiales,
     });
     setTrabajando(false);
     if (error || !data.ok) { setError(error ? mensajeDeError(error) : data.mensaje); return false; }
@@ -36,8 +36,8 @@ export function GestionJefes({ clave }: { clave: string }) {
 
   async function agregar(e: FormEvent) {
     e.preventDefault();
-    const { nombre, correo, rol, director, filial } = nuevo;
-    if (await guardar(null, nombre, correo, rol, rol === 'coordinador' ? director : null, true, filial)) setNuevo(VACIO);
+    const { nombre, correo, rol, director, filiales } = nuevo;
+    if (await guardar(null, nombre, correo, rol, rol === 'coordinador' ? director : null, true, filiales)) setNuevo(VACIO);
   }
 
   const directores = jefes.filter((j) => j.rol === 'director' && j.activo);
@@ -48,7 +48,7 @@ export function GestionJefes({ clave }: { clave: string }) {
       descripcion="Cada jefe entra a Mi equipo con el correo de esta lista. Su cuenta se crea en Supabase: Authentication → Users → Add user, con ese mismo correo y confirmado.">
       {error && <div className="mb-4"><Aviso tipo="error">{error}</Aviso></div>}
 
-      <form onSubmit={agregar} className="mb-6 grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-6">
+      <form onSubmit={agregar} className="mb-6 grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-5">
         <Campo etiqueta="Nombre" htmlFor="jefe-nombre">
           <input id="jefe-nombre" required value={nuevo.nombre} className={claseEntrada}
             onChange={(e) => setNuevo({ ...nuevo, nombre: e.target.value })} />
@@ -71,9 +71,11 @@ export function GestionJefes({ clave }: { clave: string }) {
             {directores.map((d) => <option key={d.id} value={d.id}>{d.nombre}</option>)}
           </select>
         </Campo>
-        <Campo etiqueta="Filial" htmlFor="jefe-filial">
-          <SelectFilial id="jefe-filial" valor={nuevo.filial} alCambiar={(filial) => setNuevo({ ...nuevo, filial })} />
-        </Campo>
+        <div className="flex flex-col gap-1.5 sm:col-span-2 lg:col-span-4">
+          <span className="text-sm font-medium">Filiales</span>
+          <SelectorFiliales etiqueta="Filiales del nuevo jefe" valor={nuevo.filiales}
+            alCambiar={(filiales) => setNuevo({ ...nuevo, filiales })} />
+        </div>
         <Boton type="submit" disabled={trabajando || (nuevo.rol === 'coordinador' && !nuevo.director)}>Agregar</Boton>
       </form>
 
@@ -86,7 +88,7 @@ export function GestionJefes({ clave }: { clave: string }) {
                 <th className="px-3 py-2.5">Correo</th>
                 <th className="px-3 py-2.5">Rol</th>
                 <th className="px-3 py-2.5">Su director</th>
-                <th className="px-3 py-2.5">Filial</th>
+                <th className="px-3 py-2.5">Filiales</th>
                 <th className="px-3 py-2.5">Cuenta</th>
                 <th className="px-3 py-2.5"><span className="sr-only">Acciones</span></th>
               </tr>
@@ -99,13 +101,13 @@ export function GestionJefes({ clave }: { clave: string }) {
                   <td className="px-3 py-2.5 first-letter:uppercase">{j.rol}</td>
                   <td className="px-3 py-2.5">{nombreDe(j.director_id)}</td>
                   <td className="px-3 py-2.5">
-                    <SelectFilial etiqueta={`Filial de ${j.nombre}`} valor={j.filial} deshabilitado={trabajando}
-                      alCambiar={(filial) => guardar(j.id, j.nombre, j.correo, j.rol, j.director_id, j.activo, filial)} />
+                    <SelectorFiliales etiqueta={`Filiales de ${j.nombre}`} valor={j.filiales} deshabilitado={trabajando}
+                      alCambiar={(filiales) => guardar(j.id, j.nombre, j.correo, j.rol, j.director_id, j.activo, filiales)} />
                   </td>
                   <td className="px-3 py-2.5">{j.tiene_cuenta ? 'Creada' : 'Falta crearla'}</td>
                   <td className="px-3 py-2.5 text-right">
                     <Boton variante={j.activo ? 'peligro' : 'borde'} className="px-2 py-1" disabled={trabajando}
-                      onClick={() => guardar(j.id, j.nombre, j.correo, j.rol, j.director_id, !j.activo, j.filial)}>
+                      onClick={() => guardar(j.id, j.nombre, j.correo, j.rol, j.director_id, !j.activo, j.filiales)}>
                       {j.activo ? 'Desactivar' : 'Activar'}
                     </Boton>
                   </td>

@@ -1,13 +1,15 @@
-import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { FiltrosAdmin } from '../componentes/FiltrosAdmin';
 import { MisCoordinadores } from '../componentes/MisCoordinadores';
-import { Aviso, Boton, Campo, claseEntrada, InsigniaEstado, Tarjeta } from '../componentes/ui';
+import { Aviso, Boton, Campo, claseEntrada, InsigniaEstado, Tarjeta, TextoRecortado } from '../componentes/ui';
 import { descargarFormato } from '../exportar/formatoServicesCentral';
+import { aplicarFiltros, type Dimension, type Filtros } from '../lib/filtrosAdmin';
 import { formatoFecha, NOMBRE_TIPO_DIA, nombreMes } from '../lib/fechas';
 import { formatoDuracion, formatoHoraAmPm } from '../lib/horas';
 import { mensajeDeError, supabase } from '../lib/supabase';
 import type { RegistroAdmin, RolJefe } from '../lib/tipos';
 
-interface Perfil { nombre: string; rol: RolJefe; filial: string | null }
+interface Perfil { nombre: string; rol: RolJefe; filiales: string[] | null }
 
 const SIN_ACCESO = 'Esta cuenta no es de un director ni de un coordinador activo.';
 
@@ -81,6 +83,8 @@ function PanelEquipo({ perfil, hoy, alSalir }: { perfil: Perfil; hoy: string; al
   const [aviso, setAviso] = useState<{ tipo: 'error' | 'exito'; texto: string } | null>(null);
   const [negando, setNegando] = useState<{ codigo: string; motivo: string } | null>(null);
   const [trabajando, setTrabajando] = useState(false);
+  const [filtros, setFiltros] = useState<Filtros>({});
+  const [busqueda, setBusqueda] = useState('');
 
   const cargar = useCallback(async () => {
     const { data, error } = await supabase.rpc('registros_equipo', { p_mes: `${mes}-01` });
@@ -109,6 +113,10 @@ function PanelEquipo({ perfil, hoy, alSalir }: { perfil: Perfil; hoy: string; al
 
   const aprobados = registros.filter((r) => r.estado === 'registrada' && r.aprobacion === 'aprobada');
   const esDirector = perfil.rol === 'director';
+  const desplegables: Dimension[] = esDirector
+    ? ['colega', 'coordinador', 'filial', 'tipoDia'] : ['colega', 'filial', 'tipoDia'];
+  const visibles = useMemo(() => aplicarFiltros(pendientes, filtros, busqueda), [pendientes, filtros, busqueda]);
+  const filtrando = visibles.length !== pendientes.length;
 
   return (
     <div className="grid gap-6">
@@ -126,13 +134,20 @@ function PanelEquipo({ perfil, hoy, alSalir }: { perfil: Perfil; hoy: string; al
 
       <Tarjeta titulo={`Pendientes por decidir (${pendientes.length})`}
         descripcion="Vale la primera decisión, suya o de otro jefe de la línea. Si hay un error después, el administrador anula el registro."
-        acciones={pendientes.length > 1 ? (
-          <Boton disabled={trabajando} onClick={() => decidir(pendientes.map((r) => r.codigo), 'aprobada')}>
-            Aprobar todos
+        acciones={visibles.length > 1 ? (
+          <Boton disabled={trabajando} onClick={() => decidir(visibles.map((r) => r.codigo), 'aprobada')}>
+            {filtrando ? `Aprobar los ${visibles.length} filtrados` : 'Aprobar todos'}
           </Boton>
         ) : undefined}>
-        {!pendientes.length ? <Vacio texto="No tiene registros pendientes." /> : (
-          <TablaRegistros registros={pendientes} esDirector={esDirector} acciones={(r) => (
+        {pendientes.length > 3 && (
+          <div className="mb-4">
+            <FiltrosAdmin registros={pendientes} filtros={filtros} texto={busqueda} alCambiar={setFiltros}
+              alBuscar={setBusqueda} desplegables={desplegables} conEstado={false} />
+          </div>
+        )}
+        {!pendientes.length ? <Vacio texto="No tiene registros pendientes." />
+          : !visibles.length ? <Vacio texto="Ningún pendiente coincide con la búsqueda o los filtros." /> : (
+          <TablaRegistros registros={visibles} esDirector={esDirector} acciones={(r) => (
             negando?.codigo === r.codigo ? (
               <div className="flex min-w-56 flex-col gap-2">
                 <input autoFocus aria-label="Motivo para negar" placeholder="Motivo" value={negando.motivo}
@@ -171,7 +186,7 @@ function PanelEquipo({ perfil, hoy, alSalir }: { perfil: Perfil; hoy: string; al
           : <TablaRegistros registros={registros} esDirector={esDirector} />}
       </Tarjeta>
 
-      {esDirector && <MisCoordinadores filialInicial={perfil.filial} />}
+      {esDirector && <MisCoordinadores filialesIniciales={perfil.filiales} />}
     </div>
   );
 }
@@ -220,11 +235,11 @@ function TablaRegistros({ registros, esDirector, acciones }: {
                 {formatoHoraAmPm(r.hora_inicio)} – {formatoHoraAmPm(r.hora_final)}
               </td>
               <td className="px-3 py-2.5">{formatoDuracion(r.minutos_totales)}</td>
-              <td className="max-w-64 px-3 py-2.5">{r.justificacion}</td>
+              <td className="w-72 min-w-56 px-3 py-2.5"><TextoRecortado texto={r.justificacion} /></td>
               <td className="px-3 py-2.5">
                 <InsigniaEstado estado={r.estado} aprobacion={r.aprobacion} />
                 {(r.motivo_anulacion ?? r.motivo_decision) && (
-                  <div className="mt-1 max-w-48 text-xs text-texto-suave">{r.motivo_anulacion ?? r.motivo_decision}</div>
+                  <TextoRecortado texto={(r.motivo_anulacion ?? r.motivo_decision)!} className="mt-1 max-w-48 text-xs text-texto-suave" />
                 )}
                 {r.decidido_por && <div className="mt-1 text-xs text-texto-suave">Por {r.decidido_por}</div>}
               </td>

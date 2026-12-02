@@ -1,17 +1,17 @@
 import { Fragment, useCallback, useEffect, useState, type FormEvent } from 'react';
 import { mensajeDeError, supabase } from '../lib/supabase';
 import type { JefeAdmin } from '../lib/tipos';
-import { SelectFilial } from './SelectFilial';
+import { SelectorFiliales } from './SelectorFiliales';
 import { Aviso, Boton, Campo, claseEntrada, Tarjeta } from './ui';
 
-type Coordinador = Pick<JefeAdmin, 'id' | 'nombre' | 'correo' | 'filial' | 'activo' | 'tiene_cuenta'>;
+type Coordinador = Pick<JefeAdmin, 'id' | 'nombre' | 'correo' | 'filiales' | 'activo' | 'tiene_cuenta'>;
 
-const VACIO = { nombre: '', correo: '', filial: null as string | null };
+const VACIO = { nombre: '', correo: '', filiales: null as string[] | null };
 
 /** Coordinadores, filiales y contraseñas de la línea del director. */
-export function MisCoordinadores({ filialInicial }: { filialInicial: string | null }) {
+export function MisCoordinadores({ filialesIniciales }: { filialesIniciales: string[] | null }) {
   const [coordinadores, setCoordinadores] = useState<Coordinador[]>([]);
-  const [miFilial, setMiFilial] = useState(filialInicial);
+  const [misFiliales, setMisFiliales] = useState(filialesIniciales);
   const [nuevo, setNuevo] = useState(VACIO);
   const [error, setError] = useState('');
   const [exito, setExito] = useState('');
@@ -27,10 +27,10 @@ export function MisCoordinadores({ filialInicial }: { filialInicial: string | nu
 
   useEffect(() => { void cargar(); }, [cargar]);
 
-  async function guardar(id: string | null, nombre: string, correo: string, activo: boolean, filial: string | null) {
+  async function guardar(id: string | null, nombre: string, correo: string, activo: boolean, filiales: string[] | null) {
     setTrabajando(true);
     const { data, error } = await supabase.rpc('guardar_coordinador', {
-      p_id: id, p_nombre: nombre, p_correo: correo, p_activo: activo, p_filial: filial,
+      p_id: id, p_nombre: nombre, p_correo: correo, p_activo: activo, p_filiales: filiales,
     });
     setTrabajando(false);
     if (error || !data.ok) { setError(error ? mensajeDeError(error) : data.mensaje); return false; }
@@ -42,7 +42,7 @@ export function MisCoordinadores({ filialInicial }: { filialInicial: string | nu
 
   async function agregar(e: FormEvent) {
     e.preventDefault();
-    if (await guardar(null, nuevo.nombre, nuevo.correo, true, nuevo.filial)) setNuevo(VACIO);
+    if (await guardar(null, nuevo.nombre, nuevo.correo, true, nuevo.filiales)) setNuevo(VACIO);
   }
 
   async function asignarClave(e: FormEvent, coordinador: Coordinador) {
@@ -64,28 +64,28 @@ export function MisCoordinadores({ filialInicial }: { filialInicial: string | nu
     await cargar();
   }
 
-  async function cambiarMiFilial(filial: string | null) {
+  async function cambiarMisFiliales(filiales: string[] | null) {
     setTrabajando(true);
-    const { data, error } = await supabase.rpc('guardar_mi_filial', { p_filial: filial });
+    const { data, error } = await supabase.rpc('guardar_mis_filiales', { p_filiales: filiales });
     setTrabajando(false);
     if (error || !data.ok) { setError(error ? mensajeDeError(error) : data.mensaje); return; }
     setError('');
-    setMiFilial(filial);
+    setMisFiliales(filiales);
   }
 
   return (
     <Tarjeta titulo="Mis coordinadores"
-      descripcion="Cada jefe sale en el formulario solo para su filial. Para entrar a Mi equipo, asigne a cada coordinador una contraseña; entra con su correo y esa contraseña.">
+      descripcion="Cada jefe sale en el formulario solo para sus filiales. Para entrar a Mi equipo, asigne a cada coordinador una contraseña; entra con su correo y esa contraseña.">
       {error && <div className="mb-4"><Aviso tipo="error">{error}</Aviso></div>}
       {exito && <div className="mb-4"><Aviso tipo="exito">{exito}</Aviso></div>}
 
-      <div className="mb-6 max-w-xs">
-        <Campo etiqueta="Mi filial" htmlFor="mi-filial">
-          <SelectFilial id="mi-filial" valor={miFilial} deshabilitado={trabajando} alCambiar={cambiarMiFilial} />
-        </Campo>
+      <div className="mb-6 flex flex-col gap-1.5">
+        <span className="text-sm font-medium">Mis filiales</span>
+        <SelectorFiliales etiqueta="Mis filiales" valor={misFiliales} deshabilitado={trabajando}
+          alCambiar={cambiarMisFiliales} />
       </div>
 
-      <form onSubmit={agregar} className="mb-6 grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_auto]">
+      <form onSubmit={agregar} className="mb-6 grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_auto]">
         <Campo etiqueta="Nombre" htmlFor="coordinador-nombre">
           <input id="coordinador-nombre" required value={nuevo.nombre} className={claseEntrada}
             onChange={(e) => setNuevo({ ...nuevo, nombre: e.target.value })} />
@@ -94,11 +94,12 @@ export function MisCoordinadores({ filialInicial }: { filialInicial: string | nu
           <input id="coordinador-correo" type="email" required value={nuevo.correo} className={claseEntrada}
             onChange={(e) => setNuevo({ ...nuevo, correo: e.target.value })} />
         </Campo>
-        <Campo etiqueta="Filial" htmlFor="coordinador-filial">
-          <SelectFilial id="coordinador-filial" valor={nuevo.filial}
-            alCambiar={(filial) => setNuevo({ ...nuevo, filial })} />
-        </Campo>
         <Boton type="submit" disabled={trabajando}>Agregar</Boton>
+        <div className="flex flex-col gap-1.5 sm:col-span-2 lg:col-span-3">
+          <span className="text-sm font-medium">Filiales</span>
+          <SelectorFiliales etiqueta="Filiales del nuevo coordinador" valor={nuevo.filiales}
+            alCambiar={(filiales) => setNuevo({ ...nuevo, filiales })} />
+        </div>
       </form>
 
       {!!coordinadores.length && (
@@ -108,7 +109,7 @@ export function MisCoordinadores({ filialInicial }: { filialInicial: string | nu
               <tr>
                 <th className="px-3 py-2.5">Nombre</th>
                 <th className="px-3 py-2.5">Correo</th>
-                <th className="px-3 py-2.5">Filial</th>
+                <th className="px-3 py-2.5">Filiales</th>
                 <th className="px-3 py-2.5">Cuenta</th>
                 <th className="px-3 py-2.5"><span className="sr-only">Acciones</span></th>
               </tr>
@@ -120,8 +121,8 @@ export function MisCoordinadores({ filialInicial }: { filialInicial: string | nu
                   <td className="px-3 py-2.5">{c.nombre}</td>
                   <td className="px-3 py-2.5">{c.correo}</td>
                   <td className="px-3 py-2.5">
-                    <SelectFilial etiqueta={`Filial de ${c.nombre}`} valor={c.filial} deshabilitado={trabajando}
-                      alCambiar={(filial) => guardar(c.id, c.nombre, c.correo, c.activo, filial)} />
+                    <SelectorFiliales etiqueta={`Filiales de ${c.nombre}`} valor={c.filiales} deshabilitado={trabajando}
+                      alCambiar={(filiales) => guardar(c.id, c.nombre, c.correo, c.activo, filiales)} />
                   </td>
                   <td className="px-3 py-2.5">{c.tiene_cuenta ? 'Creada' : 'Falta crearla'}</td>
                   <td className="px-3 py-2.5 text-right">
@@ -133,7 +134,7 @@ export function MisCoordinadores({ filialInicial }: { filialInicial: string | nu
                         </Boton>
                       )}
                       <Boton variante={c.activo ? 'peligro' : 'borde'} className="px-2 py-1" disabled={trabajando}
-                        onClick={() => guardar(c.id, c.nombre, c.correo, !c.activo, c.filial)}>
+                        onClick={() => guardar(c.id, c.nombre, c.correo, !c.activo, c.filiales)}>
                         {c.activo ? 'Desactivar' : 'Activar'}
                       </Boton>
                     </div>
