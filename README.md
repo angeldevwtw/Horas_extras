@@ -149,7 +149,8 @@ local, usar `npx vercel dev` con `SUPABASE_SERVICE_ROLE_KEY` en `web/.env.local`
 2. En "Administración" → "Directores y coordinadores": agregar los directores. Los coordinadores
    los agrega ahí el administrador o cada director en "Mi equipo", solo para su propia línea. Cada
    jefe puede tener una o varias filiales (por ejemplo, Leasing y Sufi) y sale en el formulario solo
-   para esas; con "Todas", para todas.
+   para esas; con "Todas", para todas. Un jefe creado por error se elimina con "Eliminar", que solo
+   aparece si no tiene registros ni coordinadores; con historia, se desactiva.
    Mientras no haya jefes activos, nadie puede registrar horas.
 3. **Directores**: solo el super admin crea su cuenta, en Authentication → Users → Add user, con el
    mismo correo, una contraseña y "Auto Confirm User". Su contraseña se cambia ahí.

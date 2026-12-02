@@ -43,6 +43,8 @@ export interface JefeAdmin {
   filiales: string[] | null;
   activo: boolean;
   tiene_cuenta: boolean;
+  /** Sin registros ni coordinadores: se puede eliminar en lugar de desactivar. */
+  eliminable: boolean;
 }
 
 /** Lo que necesita una fila del Excel; la descarga consolidada no trae id ni clave. */

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { mensajeDeError, supabase } from '../lib/supabase';
 import type { JefeAdmin, RolJefe } from '../lib/tipos';
 import { SelectorFiliales } from './SelectorFiliales';
-import { Aviso, Boton, Campo, claseEntrada, Tarjeta } from './ui';
+import { Aviso, Boton, Campo, claseEntrada, ConfirmarEliminar, Tarjeta } from './ui';
 
 const VACIO = { nombre: '', correo: '', rol: 'coordinador' as RolJefe, director: '', filiales: null as string[] | null };
 
@@ -12,6 +12,7 @@ export function GestionJefes({ clave }: { clave: string }) {
   const [nuevo, setNuevo] = useState(VACIO);
   const [error, setError] = useState('');
   const [trabajando, setTrabajando] = useState(false);
+  const [eliminando, setEliminando] = useState<string | null>(null);
 
   const cargar = useCallback(async () => {
     const { data, error } = await supabase.rpc('jefes_admin', { p_clave: clave });
@@ -34,6 +35,16 @@ export function GestionJefes({ clave }: { clave: string }) {
     return true;
   }
 
+  async function eliminar(id: string) {
+    setTrabajando(true);
+    const { data, error } = await supabase.rpc('eliminar_jefe_admin', { p_clave: clave, p_id: id });
+    setTrabajando(false);
+    setEliminando(null);
+    if (error || !data.ok) { setError(error ? mensajeDeError(error) : data.mensaje); return; }
+    setError('');
+    await cargar();
+  }
+
   async function agregar(e: FormEvent) {
     e.preventDefault();
     const { nombre, correo, rol, director, filiales } = nuevo;
@@ -45,7 +56,7 @@ export function GestionJefes({ clave }: { clave: string }) {
 
   return (
     <Tarjeta titulo="Directores y coordinadores"
-      descripcion="Cada jefe entra a Mi equipo con el correo de esta lista. Su cuenta se crea en Supabase: Authentication → Users → Add user, con ese mismo correo y confirmado.">
+      descripcion="Cada jefe entra a Mi equipo con el correo de esta lista. Su cuenta se crea en Supabase: Authentication → Users → Add user, con ese mismo correo y confirmado. Solo se puede eliminar a quien no tiene registros ni coordinadores; a los demás, desactívelos.">
       {error && <div className="mb-4"><Aviso tipo="error">{error}</Aviso></div>}
 
       <form onSubmit={agregar} className="mb-6 grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-5">
@@ -106,10 +117,21 @@ export function GestionJefes({ clave }: { clave: string }) {
                   </td>
                   <td className="px-3 py-2.5">{j.tiene_cuenta ? 'Creada' : 'Falta crearla'}</td>
                   <td className="px-3 py-2.5 text-right">
-                    <Boton variante={j.activo ? 'peligro' : 'borde'} className="px-2 py-1" disabled={trabajando}
-                      onClick={() => guardar(j.id, j.nombre, j.correo, j.rol, j.director_id, !j.activo, j.filiales)}>
-                      {j.activo ? 'Desactivar' : 'Activar'}
-                    </Boton>
+                    {eliminando === j.id ? (
+                      <ConfirmarEliminar nombre={j.nombre} trabajando={trabajando}
+                        alConfirmar={() => eliminar(j.id)} alCancelar={() => setEliminando(null)} />
+                    ) : (
+                      <div className="flex justify-end gap-2">
+                        <Boton variante={j.activo ? 'peligro' : 'borde'} className="px-2 py-1" disabled={trabajando}
+                          onClick={() => guardar(j.id, j.nombre, j.correo, j.rol, j.director_id, !j.activo, j.filiales)}>
+                          {j.activo ? 'Desactivar' : 'Activar'}
+                        </Boton>
+                        {j.eliminable && (
+                          <Boton variante="peligro" className="px-2 py-1" disabled={trabajando}
+                            onClick={() => setEliminando(j.id)}>Eliminar</Boton>
+                        )}
+                      </div>
+                    )}
                   </td>
                 </tr>
               ))}

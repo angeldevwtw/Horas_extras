@@ -2,9 +2,9 @@ import { Fragment, useCallback, useEffect, useState, type FormEvent } from 'reac
 import { mensajeDeError, supabase } from '../lib/supabase';
 import type { JefeAdmin } from '../lib/tipos';
 import { SelectorFiliales } from './SelectorFiliales';
-import { Aviso, Boton, Campo, claseEntrada, Tarjeta } from './ui';
+import { Aviso, Boton, Campo, claseEntrada, ConfirmarEliminar, Tarjeta } from './ui';
 
-type Coordinador = Pick<JefeAdmin, 'id' | 'nombre' | 'correo' | 'filiales' | 'activo' | 'tiene_cuenta'>;
+type Coordinador = Pick<JefeAdmin, 'id' | 'nombre' | 'correo' | 'filiales' | 'activo' | 'tiene_cuenta' | 'eliminable'>;
 
 const VACIO = { nombre: '', correo: '', filiales: null as string[] | null };
 
@@ -18,6 +18,7 @@ export function MisCoordinadores({ filialesIniciales }: { filialesIniciales: str
   const [claveDe, setClaveDe] = useState<string | null>(null);
   const [clave, setClave] = useState('');
   const [trabajando, setTrabajando] = useState(false);
+  const [eliminando, setEliminando] = useState<string | null>(null);
 
   const cargar = useCallback(async () => {
     const { data, error } = await supabase.rpc('mis_coordinadores');
@@ -38,6 +39,17 @@ export function MisCoordinadores({ filialesIniciales }: { filialesIniciales: str
     setExito('');
     await cargar();
     return true;
+  }
+
+  async function eliminar(id: string) {
+    setTrabajando(true);
+    const { data, error } = await supabase.rpc('eliminar_coordinador', { p_id: id });
+    setTrabajando(false);
+    setEliminando(null);
+    if (error || !data.ok) { setError(error ? mensajeDeError(error) : data.mensaje); return; }
+    setError('');
+    setExito('');
+    await cargar();
   }
 
   async function agregar(e: FormEvent) {
@@ -75,7 +87,7 @@ export function MisCoordinadores({ filialesIniciales }: { filialesIniciales: str
 
   return (
     <Tarjeta titulo="Mis coordinadores"
-      descripcion="Cada jefe sale en el formulario solo para sus filiales. Para entrar a Mi equipo, asigne a cada coordinador una contraseña; entra con su correo y esa contraseña.">
+      descripcion="Cada jefe sale en el formulario solo para sus filiales. Para entrar a Mi equipo, asigne a cada coordinador una contraseña; entra con su correo y esa contraseña. Si creó uno por error y aún no tiene registros, puede eliminarlo.">
       {error && <div className="mb-4"><Aviso tipo="error">{error}</Aviso></div>}
       {exito && <div className="mb-4"><Aviso tipo="exito">{exito}</Aviso></div>}
 
@@ -126,6 +138,10 @@ export function MisCoordinadores({ filialesIniciales }: { filialesIniciales: str
                   </td>
                   <td className="px-3 py-2.5">{c.tiene_cuenta ? 'Creada' : 'Falta crearla'}</td>
                   <td className="px-3 py-2.5 text-right">
+                    {eliminando === c.id ? (
+                      <ConfirmarEliminar nombre={c.nombre} trabajando={trabajando}
+                        alConfirmar={() => eliminar(c.id)} alCancelar={() => setEliminando(null)} />
+                    ) : (
                     <div className="flex justify-end gap-2">
                       {c.activo && (
                         <Boton variante="borde" className="px-2 py-1" disabled={trabajando}
@@ -137,7 +153,12 @@ export function MisCoordinadores({ filialesIniciales }: { filialesIniciales: str
                         onClick={() => guardar(c.id, c.nombre, c.correo, !c.activo, c.filiales)}>
                         {c.activo ? 'Desactivar' : 'Activar'}
                       </Boton>
+                      {c.eliminable && (
+                        <Boton variante="peligro" className="px-2 py-1" disabled={trabajando}
+                          onClick={() => setEliminando(c.id)}>Eliminar</Boton>
+                      )}
                     </div>
+                    )}
                   </td>
                 </tr>
                 {claveDe === c.id && (

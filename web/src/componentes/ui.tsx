@@ -68,6 +68,22 @@ export function TextoRecortado({ texto, lineas = 2, className = '' }: { texto: s
   );
 }
 
+/** Confirmación en la misma fila, sin ventanas emergentes. */
+export function ConfirmarEliminar({ nombre, trabajando, alConfirmar, alCancelar }: {
+  nombre: string;
+  trabajando: boolean;
+  alConfirmar: () => void;
+  alCancelar: () => void;
+}) {
+  return (
+    <div className="flex flex-wrap items-center justify-end gap-2">
+      <span className="text-xs text-texto-suave">¿Eliminar a {nombre}?</span>
+      <Boton variante="peligro" className="px-2 py-1" disabled={trabajando} onClick={alConfirmar}>Sí, eliminar</Boton>
+      <Boton variante="borde" className="px-2 py-1" disabled={trabajando} onClick={alCancelar}>No</Boton>
+    </div>
+  );
+}
+
 export function Tarjeta({ titulo, descripcion, children, acciones, guia }: {
   titulo?: string;
   descripcion?: string;
