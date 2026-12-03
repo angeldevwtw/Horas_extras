@@ -1,4 +1,4 @@
-import { NOMBRE_TIPO_DIA, type TipoDia } from './fechas';
+import { NOMBRE_TIPO_DIA, nombreMes, type TipoDia } from './fechas';
 import type { RegistroAdmin } from './tipos';
 
 export type EstadoVisible = 'pendiente' | 'aprobada' | 'negada' | 'anulada';
@@ -25,6 +25,7 @@ export const DIMENSIONES = {
   tipoDia: (r: RegistroAdmin) => r.tipo_dia,
   nivel: (r: RegistroAdmin) => String(r.nivel),
   fecha: (r: RegistroAdmin) => r.fecha_horas_extras,
+  mes: (r: RegistroAdmin) => r.fecha_horas_extras.slice(0, 7),
   estado: estadoVisible,
 };
 
@@ -39,6 +40,7 @@ export const NOMBRE_DIMENSION: Record<Dimension, string> = {
   tipoDia: 'Tipo de día',
   nivel: 'Nivel',
   fecha: 'Fecha',
+  mes: 'Mes',
   estado: 'Estado',
 };
 
@@ -72,7 +74,7 @@ export function alternar(filtros: Filtros, dimension: Dimension, valor: string, 
 
 export interface Opcion { valor: string; nombre: string; detalle?: string; registros: number }
 
-/** Valores del eje con cuántos registros quedan con los demás filtros, ordenados por nombre. */
+/** Valores del eje con cuántos registros quedan con los demás filtros, por nombre (fechas y meses, en orden). */
 export function opcionesDe(registros: RegistroAdmin[], filtros: Filtros, texto: string, dimension: Dimension): Opcion[] {
   const conteo = new Map<string, Opcion>();
   for (const r of aplicarFiltros(registros, filtros, texto, dimension)) {
@@ -84,13 +86,16 @@ export function opcionesDe(registros: RegistroAdmin[], filtros: Filtros, texto: 
   for (const valor of filtros[dimension] ?? []) {
     if (!conteo.has(valor)) conteo.set(valor, { valor, ...nombreDe(dimension, valor), registros: 0 });
   }
-  return [...conteo.values()].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+  const enOrden = dimension === 'fecha' || dimension === 'mes';
+  return [...conteo.values()].sort((a, b) =>
+    enOrden ? a.valor.localeCompare(b.valor) : a.nombre.localeCompare(b.nombre, 'es'));
 }
 
 function nombreDe(dimension: Dimension, valor: string, r?: RegistroAdmin): { nombre: string; detalle?: string } {
   if (dimension === 'colega') return { nombre: r?.nombre_completo ?? valor, detalle: valor };
   if (dimension === 'tipoDia') return { nombre: NOMBRE_TIPO_DIA[valor as TipoDia] ?? valor };
   if (dimension === 'nivel') return { nombre: `Nivel ${valor}` };
+  if (dimension === 'mes') return { nombre: nombreMes(`${valor}-01`) };
   if (dimension === 'estado') return { nombre: ESTADOS.find((e) => e.valor === valor)?.nombre ?? valor };
   return { nombre: valor };
 }

@@ -50,3 +50,14 @@ it('las opciones cuentan con los demás filtros y conservan lo elegido aunque qu
   expect(opciones).toEqual([{ valor: '900000002', nombre: '900000002', detalle: '900000002', registros: 0 },
     { valor: '900000001', nombre: 'Colega Uno', detalle: '900000001', registros: 1 }]);
 });
+
+it('el mes filtra entre meses y sus opciones salen en orden de fecha', () => {
+  const variosMeses = [
+    { ...base, codigo: 'HE-00010', fecha_horas_extras: '2026-11-03' },
+    { ...base, codigo: 'HE-00011', fecha_horas_extras: '2026-09-15' },
+    { ...base, codigo: 'HE-00012', fecha_horas_extras: '2026-10-20' },
+  ];
+  expect(aplicarFiltros(variosMeses, { mes: ['2026-10'] }).map((r) => r.codigo)).toEqual(['HE-00012']);
+  expect(opcionesDe(variosMeses, {}, '', 'mes').map((o) => o.nombre))
+    .toEqual(['septiembre de 2026', 'octubre de 2026', 'noviembre de 2026']);
+});

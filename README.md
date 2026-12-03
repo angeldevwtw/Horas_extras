@@ -11,7 +11,7 @@ Los empleados no tienen login: quien abre la página llena el formulario, elige 
 |---|---|---|---|
 | Coordinador | Su cuenta, en "Mi equipo" (`#equipo`) | Lo de su equipo | Aprobar, negar y bajar el Excel de lo aprobado |
 | Director | Su cuenta, en "Mi equipo" (`#equipo`) | Lo de sus coordinadores y de quienes lo eligieron directamente | Lo mismo que el coordinador, agregar o desactivar sus coordinadores, asignarles la contraseña y asignar sus filiales y las de ellos |
-| Super admin | Clave, en "Administración" (`#admin`) | Todo, de todas las filiales | Anular, bajar el Excel de lo aprobado y mantener la lista de jefes; no aprueba |
+| Super admin | Clave, en "Administración" (`#admin`) | Todo, de todas las filiales | Anular, bajar el Excel de lo aprobado, mantener la lista de jefes y aprobar o negar los pendientes de cualquier mes (quedan "Por Administración") |
 
 En "Mi equipo", los pendientes se buscan por texto y se filtran por colega, coordinador, filial y
 tipo de día; "Aprobar" en bloque aprueba solo los que se ven. Vale la primera decisión. Un

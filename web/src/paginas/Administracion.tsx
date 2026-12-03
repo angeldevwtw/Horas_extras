@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { GestionJefes } from '../componentes/GestionJefes';
 import { FiltrosAdmin } from '../componentes/FiltrosAdmin';
+import { PendientesAdmin } from '../componentes/PendientesAdmin';
 import {
   ColegasConMasHoras, HorasPorDia, HorasPorFilial, HorasPorJefe, RegistrosPorEstado,
 } from '../componentes/Graficas';
@@ -74,6 +75,7 @@ export function Administracion({ hoy, festivos }: { hoy: string; festivos: Set<s
   return (
     <PanelAdministracion clave={clave} mes={mes} hoy={hoy} festivos={festivos} registros={registros} aviso={aviso}
       alCambiarMes={async (nuevo) => { setMes(nuevo); setAviso(null); await cargar(clave, nuevo); }}
+      alRecargar={async () => { await cargar(clave, mes); }}
       alAnular={async (codigo, motivo) => {
         const respuesta = await llamar('anular_con_clave', { p_clave: clave, p_codigo: codigo, p_motivo: motivo });
         if (!respuesta.ok) { setAviso({ tipo: 'error', texto: respuesta.mensaje }); return false; }
@@ -85,7 +87,7 @@ export function Administracion({ hoy, festivos }: { hoy: string; festivos: Set<s
   );
 }
 
-function PanelAdministracion({ clave, mes, hoy, festivos, registros, aviso, alCambiarMes, alAnular, alSalir }: {
+function PanelAdministracion({ clave, mes, hoy, festivos, registros, aviso, alCambiarMes, alRecargar, alAnular, alSalir }: {
   clave: string;
   mes: string;
   hoy: string;
@@ -93,6 +95,7 @@ function PanelAdministracion({ clave, mes, hoy, festivos, registros, aviso, alCa
   registros: RegistroAdmin[];
   aviso: { tipo: 'error' | 'exito'; texto: string } | null;
   alCambiarMes: (mes: string) => Promise<void>;
+  alRecargar: () => Promise<void>;
   alAnular: (codigo: string, motivo: string) => Promise<boolean>;
   alSalir: () => void;
 }) {
@@ -191,6 +194,8 @@ function PanelAdministracion({ clave, mes, hoy, festivos, registros, aviso, alCa
           </div>
         </div>
       )}
+
+      <PendientesAdmin clave={clave} alDecidir={alRecargar} />
 
       {aviso && <Aviso tipo={aviso.tipo}>{aviso.texto}</Aviso>}
 
